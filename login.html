@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>도서 대여 관리 시스템 - 로그인</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-header">
+            <h1><i class="fas fa-book"></i> 도서 대여 시스템</h1>
+            <p>Library Management System</p>
+        </div>
+
+        <div class="login-box">
+            <div id="alertMessage"></div>
+
+            <!-- 로그인 폼 -->
+            <form id="loginForm">
+                <h2 style="margin-bottom: 20px; color: #2c3e50;">로그인</h2>
+                
+                <div class="form-group">
+                    <label for="loginId">아이디</label>
+                    <input type="text" id="loginId" required placeholder="아이디를 입력하세요">
+                </div>
+
+                <div class="form-group">
+                    <label for="loginPassword">비밀번호</label>
+                    <input type="password" id="loginPassword" required placeholder="비밀번호를 입력하세요">
+                </div>
+
+                <button type="submit" class="btn btn-primary">로그인</button>
+                <button type="button" class="btn btn-secondary" onclick="showRegisterForm()">회원가입</button>
+            </form>
+
+            <!-- 회원가입 폼 (숨김) -->
+            <form id="registerForm" style="display: none;">
+                <h2 style="margin-bottom: 20px; color: #2c3e50;">회원가입</h2>
+                
+                <div class="form-group">
+                    <label for="regId">아이디</label>
+                    <input type="text" id="regId" required placeholder="아이디를 입력하세요">
+                </div>
+
+                <div class="form-group">
+                    <label for="regPassword">비밀번호</label>
+                    <input type="password" id="regPassword" required placeholder="비밀번호를 입력하세요">
+                </div>
+
+                <div class="form-group">
+                    <label for="regName">이름</label>
+                    <input type="text" id="regName" required placeholder="이름을 입력하세요">
+                </div>
+
+                <div class="form-group">
+                    <label for="regEmail">이메일</label>
+                    <input type="email" id="regEmail" required placeholder="example@email.com">
+                </div>
+
+                <div class="form-group">
+                    <label for="regPhone">전화번호</label>
+                    <input type="tel" id="regPhone" required placeholder="010-0000-0000">
+                </div>
+
+                <button type="submit" class="btn btn-primary">회원가입</button>
+                <button type="button" class="btn btn-secondary" onclick="showLoginForm()">로그인으로 돌아가기</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        // 알림 메시지 표시
+        function showAlert(message, type) {
+            const alertDiv = document.getElementById('alertMessage');
+            alertDiv.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+            setTimeout(() => {
+                alertDiv.innerHTML = '';
+            }, 3000);
+        }
+
+        // 로그인 폼 표시
+        function showLoginForm() {
+            document.getElementById('loginForm').style.display = 'block';
+            document.getElementById('registerForm').style.display = 'none';
+        }
+
+        // 회원가입 폼 표시
+        function showRegisterForm() {
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('registerForm').style.display = 'block';
+        }
+
+        // 로그인 처리
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const id = document.getElementById('loginId').value;
+            const password = document.getElementById('loginPassword').value;
+
+            try {
+                const user = Member.login(id, password);
+                
+                if (user.isAdmin) {
+                    window.location.href = 'admin.html';
+                } else {
+                    window.location.href = 'member.html';
+                }
+            } catch (error) {
+                showAlert(error.message, 'danger');
+            }
+        });
+
+        // 회원가입 처리
+        document.getElementById('registerForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const id = document.getElementById('regId').value;
+            const password = document.getElementById('regPassword').value;
+            const name = document.getElementById('regName').value;
+            const email = document.getElementById('regEmail').value;
+            const phone = document.getElementById('regPhone').value;
+
+            try {
+                Member.register(id, password, name, email, phone);
+                showAlert('회원가입이 완료되었습니다. 로그인해주세요.', 'success');
+                
+                // 폼 초기화 및 로그인 폼으로 전환
+                document.getElementById('registerForm').reset();
+                setTimeout(() => {
+                    showLoginForm();
+                }, 2000);
+            } catch (error) {
+                showAlert(error.message, 'danger');
+            }
+        });
+
+        // 페이지 로드 시 로그인 상태 확인
+        window.addEventListener('load', () => {
+            const currentUser = Member.getCurrentUser();
+            if (currentUser) {
+                if (currentUser.isAdmin) {
+                    window.location.href = 'admin.html';
+                } else {
+                    window.location.href = 'member.html';
+                }
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>도서 대여 관리 시스템 - 관리자</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 헤더 -->
+        <div class="header">
+            <h1><i class="fas fa-book"></i> 도서 대여 시스템 <span style="font-size: 14px; font-weight: normal; opacity: 0.8;">(관리자)</span></h1>
+            <div class="user-info">
+                <span class="user-name">관리자</span>
+                <button class="logout-btn" onclick="logout()">로그아웃</button>
+            </div>
+        </div>
+
+        <!-- 메인 컨텐츠 -->
+        <div class="main-content">
+            <div id="alertMessage"></div>
+
+            <!-- 탭 네비게이션 -->
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('stats')">통계</button>
+                <button class="tab" onclick="switchTab('books')">도서 관리</button>
+                <button class="tab" onclick="switchTab('members')">회원 관리</button>
+                <button class="tab" onclick="switchTab('rentals')">대여 내역</button>
+            </div>
+
+            <!-- 통계 탭 -->
+            <div id="statsTab" class="tab-content active">
+                <h2 style="margin-bottom: 20px; color: #2c3e50;">시스템 통계</h2>
+                <div class="stats-grid" id="statsGrid"></div>
+            </div>
+
+            <!-- 도서 관리 탭 -->
+            <div id="booksTab" class="tab-content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h2 style="color: #2c3e50;">도서 관리</h2>
+                    <button class="btn btn-primary" onclick="showAddBookModal()">도서 추가</button>
+                </div>
+
+                <div class="search-bar">
+                    <input type="text" id="bookSearchInput" placeholder="도서명 또는 저자명으로 검색..." onkeypress="handleBookSearchKeyPress(event)">
+                    <button onclick="searchBooksAdmin()">검색</button>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>도서ID</th>
+                                <th>제목</th>
+                                <th>저자</th>
+                                <th>출판사</th>
+                                <th>분류</th>
+                                <th>재고</th>
+                                <th>작업</th>
+                            </tr>
+                        </thead>
+                        <tbody id="booksTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 회원 관리 탭 -->
+            <div id="membersTab" class="tab-content">
+                <h2 style="margin-bottom: 20px; color: #2c3e50;">회원 관리</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>아이디</th>
+                                <th>이름</th>
+                                <th>이메일</th>
+                                <th>전화번호</th>
+                                <th>가입일</th>
+                                <th>작업</th>
+                            </tr>
+                        </thead>
+                        <tbody id="membersTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 대여 내역 탭 -->
+            <div id="rentalsTab" class="tab-content">
+                <h2 style="margin-bottom: 20px; color: #2c3e50;">전체 대여 내역</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>대여ID</th>
+                                <th>회원ID</th>
+                                <th>도서명</th>
+                                <th>대여일</th>
+                                <th>반납예정일</th>
+                                <th>반납일</th>
+                                <th>상태</th>
+                                <th>연체료</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rentalsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 도서 추가/수정 모달 -->
+    <div id="bookModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">도서 추가</h2>
+                <button class="modal-close" onclick="closeBookModal()">&times;</button>
+            </div>
+            <form id="bookForm">
+                <input type="hidden" id="bookFormMode" value="add">
+                
+                <div class="form-group">
+                    <label for="bookId">도서 ID</label>
+                    <input type="text" id="bookId" required placeholder="B001">
+                </div>
+
+                <div class="form-group">
+                    <label for="bookTitle">제목</label>
+                    <input type="text" id="bookTitle" required placeholder="도서 제목">
+                </div>
+
+                <div class="form-group">
+                    <label for="bookAuthor">저자</label>
+                    <input type="text" id="bookAuthor" required placeholder="저자명">
+                </div>
+
+                <div class="form-group">
+                    <label for="bookPublisher">출판사</label>
+                    <input type="text" id="bookPublisher" required placeholder="출판사명">
+                </div>
+
+                <div class="form-group">
+                    <label for="bookCategory">분류</label>
+                    <input type="text" id="bookCategory" required placeholder="분류">
+                </div>
+
+                <div class="form-group">
+                    <label for="bookStock">재고</label>
+                    <input type="number" id="bookStock" required min="0" placeholder="0">
+                </div>
+
+                <button type="submit" class="btn btn-primary">저장</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        let currentUser = null;
+        let allBooks = [];
+
+        // 페이지 초기화
+        window.addEventListener('load', () => {
+            currentUser = Member.getCurrentUser();
+            
+            if (!currentUser || !currentUser.isAdmin) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            loadStatistics();
+            loadAllBooksAdmin();
+        });
+
+        // 로그아웃
+        function logout() {
+            if (confirm('로그아웃 하시겠습니까?')) {
+                Member.logout();
+                window.location.href = 'login.html';
+            }
+        }
+
+        // 알림 메시지
+        function showAlert(message, type) {
+            const alertDiv = document.getElementById('alertMessage');
+            alertDiv.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+            setTimeout(() => {
+                alertDiv.innerHTML = '';
+            }, 3000);
+        }
+
+        // 탭 전환
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+            event.target.classList.add('active');
+            document.getElementById(tabName + 'Tab').classList.add('active');
+
+            if (tabName === 'books') loadAllBooksAdmin();
+            if (tabName === 'members') loadMembers();
+            if (tabName === 'rentals') loadAllRentals();
+            if (tabName === 'stats') loadStatistics();
+        }
+
+        // 통계 로드
+        function loadStatistics() {
+            const stats = Admin.getStatistics();
+            const container = document.getElementById('statsGrid');
+
+            container.innerHTML = `
+                <div class="stat-card">
+                    <div class="number">${stats.totalMembers}</div>
+                    <div class="label">총 회원 수</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number">${stats.totalBooks}</div>
+                    <div class="label">총 도서 종류</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number">${stats.totalStock}</div>
+                    <div class="label">총 재고</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number">${stats.activeRentals}</div>
+                    <div class="label">대여 중</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number">${stats.returnedRentals}</div>
+                    <div class="label">반납 완료</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number" style="color: #e74c3c;">${stats.overdueRentals}</div>
+                    <div class="label">연체</div>
+                </div>
+            `;
+        }
+
+        // 도서 검색 엔터키 처리
+        function handleBookSearchKeyPress(event) {
+            if (event.key === 'Enter') {
+                searchBooksAdmin();
+            }
+        }
+
+        // 전체 도서 로드
+        function loadAllBooksAdmin() {
+            allBooks = Book.getAll();
+            displayBooksAdmin(allBooks);
+        }
+
+        // 도서 검색
+        function searchBooksAdmin() {
+            const keyword = document.getElementById('bookSearchInput').value.trim();
+            
+            if (!keyword) {
+                displayBooksAdmin(allBooks);
+                return;
+            }
+
+            const results = Book.search(keyword);
+            displayBooksAdmin(results);
+
+            if (results.length === 0) {
+                showAlert('검색 결과가 없습니다.', 'info');
+            }
+        }
+
+        // 도서 목록 표시
+        function displayBooksAdmin(books) {
+            const tbody = document.getElementById('booksTableBody');
+
+            if (books.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 40px; color: #6c757d;">등록된 도서가 없습니다.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = books.map(book => `
+                <tr>
+                    <td>${book.id}</td>
+                    <td>${book.title}</td>
+                    <td>${book.author}</td>
+                    <td>${book.publisher}</td>
+                    <td>${book.category}</td>
+                    <td>${book.stock}</td>
+                    <td>
+                        <button class="btn btn-warning" style="padding: 6px 12px; font-size: 12px;" onclick="showEditBookModal('${book.id}')">수정</button>
+                        <button class="btn btn-danger" style="padding: 6px 12px; font-size: 12px;" onclick="deleteBook('${book.id}')">삭제</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // 도서 추가 모달 표시
+        function showAddBookModal() {
+            document.getElementById('modalTitle').textContent = '도서 추가';
+            document.getElementById('bookFormMode').value = 'add';
+            document.getElementById('bookForm').reset();
+            document.getElementById('bookId').readOnly = false;
+            document.getElementById('bookModal').classList.add('active');
+        }
+
+        // 도서 수정 모달 표시
+        function showEditBookModal(bookId) {
+            const book = Book.getById(bookId);
+            if (!book) return;
+
+            document.getElementById('modalTitle').textContent = '도서 수정';
+            document.getElementById('bookFormMode').value = 'edit';
+            document.getElementById('bookId').value = book.id;
+            document.getElementById('bookId').readOnly = true;
+            document.getElementById('bookTitle').value = book.title;
+            document.getElementById('bookAuthor').value = book.author;
+            document.getElementById('bookPublisher').value = book.publisher;
+            document.getElementById('bookCategory').value = book.category;
+            document.getElementById('bookStock').value = book.stock;
+            document.getElementById('bookModal').classList.add('active');
+        }
+
+        // 모달 닫기
+        function closeBookModal() {
+            document.getElementById('bookModal').classList.remove('active');
+        }
+
+        // 도서 폼 제출
+        document.getElementById('bookForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const mode = document.getElementById('bookFormMode').value;
+            const id = document.getElementById('bookId').value;
+            const title = document.getElementById('bookTitle').value;
+            const author = document.getElementById('bookAuthor').value;
+            const publisher = document.getElementById('bookPublisher').value;
+            const category = document.getElementById('bookCategory').value;
+            const stock = document.getElementById('bookStock').value;
+
+            try {
+                if (mode === 'add') {
+                    Admin.addBook(id, title, author, publisher, stock, category);
+                    showAlert('도서가 추가되었습니다.', 'success');
+                } else {
+                    Admin.updateBook(id, { title, author, publisher, category, stock: parseInt(stock) });
+                    showAlert('도서 정보가 수정되었습니다.', 'success');
+                }
+
+                closeBookModal();
+                loadAllBooksAdmin();
+                loadStatistics();
+            } catch (error) {
+                showAlert(error.message, 'danger');
+            }
+        });
+
+        // 도서 삭제
+        function deleteBook(bookId) {
+            const book = Book.getById(bookId);
+            if (!confirm(`"${book.title}" 도서를 삭제하시겠습니까?`)) return;
+
+            try {
+                Admin.deleteBook(bookId);
+                showAlert('도서가 삭제되었습니다.', 'success');
+                loadAllBooksAdmin();
+                loadStatistics();
+            } catch (error) {
+                showAlert(error.message, 'danger');
+            }
+        }
+
+        // 회원 목록 로드
+        function loadMembers() {
+            const members = Admin.getAllMembers();
+            const tbody = document.getElementById('membersTableBody');
+
+            if (members.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 40px; color: #6c757d;">등록된 회원이 없습니다.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = members.map(member => `
+                <tr>
+                    <td>${member.id}</td>
+                    <td>${member.name}</td>
+                    <td>${member.email}</td>
+                    <td>${member.phone}</td>
+                    <td>${new Date(member.createdAt).toLocaleDateString()}</td>
+                    <td>
+                        <button class="btn btn-danger" style="padding: 6px 12px; font-size: 12px;" onclick="deleteMember('${member.id}')">삭제</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // 회원 삭제
+        function deleteMember(memberId) {
+            if (!confirm('회원을 삭제하시겠습니까?')) return;
+
+            try {
+                Admin.deleteMember(memberId);
+                showAlert('회원이 삭제되었습니다.', 'success');
+                loadMembers();
+                loadStatistics();
+            } catch (error) {
+                showAlert(error.message, 'danger');
+            }
+        }
+
+        // 전체 대여 내역 로드
+        function loadAllRentals() {
+            const rentals = Rental.getAll();
+            const tbody = document.getElementById('rentalsTableBody');
+
+            if (rentals.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 40px; color: #6c757d;">대여 내역이 없습니다.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = rentals.map(rental => {
+                const book = Book.getById(rental.bookId);
+                const dueDate = new Date(rental.dueDate);
+                const isOverdue = rental.status === 'rented' && new Date() > dueDate;
+
+                return `
+                    <tr>
+                        <td>${rental.id}</td>
+                        <td>${rental.memberId}</td>
+                        <td>${book ? book.title : '알 수 없음'}</td>
+                        <td>${new Date(rental.rentalDate).toLocaleDateString()}</td>
+                        <td>${dueDate.toLocaleDateString()}</td>
+                        <td>${rental.returnDate ? new Date(rental.returnDate).toLocaleDateString() : '-'}</td>
+                        <td>
+                            ${rental.status === 'rented' ? 
+                                (isOverdue ? '<span class="badge badge-danger">연체</span>' : '<span class="badge badge-info">대여중</span>') :
+                                '<span class="badge badge-success">반납완료</span>'
+                            }
+                        </td>
+                        <td>${rental.overdueFee > 0 ? rental.overdueFee + '원' : '-'}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // 모달 외부 클릭 시 닫기
+        document.getElementById('bookModal').addEventListener('click', (e) => {
+            if (e.target.id === 'bookModal') {
+                closeBookModal();
+            }
+        });
+    </script>
+</body>
+</html>
